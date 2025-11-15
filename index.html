@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Promita Ghosal | Marketing Professional | 3D Portfolio</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // Configure Tailwind to use the 'Inter' font family
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'brand-blue': {
+                            100: '#E0F2FE',
+                            200: '#B9E5FD',
+                            300: '#90D8FC',
+                            400: '#60CAFA',
+                            500: '#38B6F8',
+                            600: '#0EA5E9', // Using this as the main accent
+                            700: '#0284C7',
+                            800: '#0369A1',
+                            900: '#075985',
+                        },
+                        'brand-dark': {
+                            800: '#1E293B', // For cards
+                            900: '#0F172A', // For background
+                            950: '#0A0F1E', // For darker background
+                        }
+                    }
+                },
+            },
+        }
+    </script>
+    
+    <style>
+        /* Small CSS tweaks for a premium feel */
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            /* We want the body to be black, the canvas will be the background */
+            background-color: #0F172A;
+            /* Hide the body's scrollbar */
+            overflow: hidden;
+        }
+
+        /* The 3D canvas will be fixed in the background */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0; /* Background layer */
+        }
+
+        /* The content wrapper will scroll ON TOP of the canvas */
+        #content-wrapper {
+            position: relative;
+            z-index: 1; /* Foreground layer */
+            overflow-y: auto; /* Allow this container to scroll */
+            overflow-x: hidden;
+            height: 100vh; /* Fill the viewport height */
+            /* Enable smooth scrolling on this element */
+            scroll-behavior: smooth;
+        }
+
+        /* Custom scrollbar for a more modern look (Webkit browsers) */
+        #content-wrapper::-webkit-scrollbar {
+            width: 8px;
+        }
+        #content-wrapper::-webkit-scrollbar-track {
+            background: #0F172A;
+        }
+        #content-wrapper::-webkit-scrollbar-thumb {
+            background-color: #38B6F8;
+            border-radius: 20px;
+        }
+
+        /* Helper class for the "glassmorphism" effect */
+        .glass-card {
+            background-color: rgba(30, 41, 59, 0.8); /* 80% opacity dark background */
+            backdrop-filter: blur(12px); /* Frosted glass effect */
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.5); /* Subtle border */
+        }
+
+        /* The header needs to be sticky INSIDE the scrolling container */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            /* Glass effect for the header */
+            background-color: rgba(15, 23, 42, 0.7); /* bg-brand-dark-900/70 */
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid #1E293B; /* border-brand-dark-800 */
+        }
+    </style>
+</head>
+<body class="text-slate-200 font-sans">
+
+    <!-- 3D Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Scrollable Content Wrapper -->
+    <div id="content-wrapper">
+
+        <!-- Header & Navigation -->
+        <!-- Note: We use .sticky-header class for the new sticky positioning -->
+        <header class="sticky-header w-full">
+            <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <!-- Logo/Name (empty as per previous request) -->
+                    <div class="flex-shrink-0">
+                        <a href="#" class="text-2xl font-bold text-white"></a>
+                    </div>
+                    
+                    <!-- Desktop Navigation -->
+                    <div class="hidden sm:flex sm:items-center sm:space-x-8">
+                        <a href="#about" class="text-slate-300 hover:text-brand-blue-400 transition-colors duration-200">About</a>
+                        <a href="#experience" class="text-slate-300 hover:text-brand-blue-400 transition-colors duration-200">Experience</a>
+                        <a href="#skills" class="text-slate-300 hover:text-brand-blue-400 transition-colors duration-200">Skills</a>
+                        <a href="#education" class="text-slate-300 hover:text-brand-blue-400 transition-colors duration-200">Education</a>
+                        <a href="#contact" class="px-4 py-2 text-sm font-medium text-white bg-brand-blue-600 hover:bg-brand-blue-700 rounded-md transition-colors duration-200">
+                            Contact Me
+                        </a>
+                    </div>
+                    
+                    <!-- Mobile Menu Button -->
+                    <div class="flex sm:hidden">
+                        <button id="mobile-menu-button" type="button" class="inline-flex items-center justify-center p-2 rounded-md text-slate-400 hover:text-white hover:bg-brand-dark-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-blue-500" aria-controls="mobile-menu" aria-expanded="false">
+                            <span class="sr-only">Open main menu</span>
+                            <svg id="menu-icon-open" class="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                            <svg id="menu-icon-close" class="hidden h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Mobile Menu -->
+            <!-- This menu will also have the glass effect -->
+            <div id="mobile-menu" class="hidden sm:hidden border-t border-brand-dark-800">
+                <div class="px-2 pt-2 pb-3 space-y-1">
+                    <a href="#about" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-brand-dark-800">About</a>
+                    <a href="#experience" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-brand-dark-800">Experience</a>
+                    <a href="#skills" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-brand-dark-800">Skills</a>
+                    <a href="#education" class="block px-3 py-2 rounded-md text-base font-medium text-slate-300 hover:text-white hover:bg-brand-dark-800">Education</a>
+                    <a href="#contact" class="block px-3 py-2 rounded-md text-base font-medium text-white bg-brand-blue-600 hover:bg-brand-blue-700">Contact Me</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <!-- Hero Section -->
+            <section id="home" class="py-24 sm:py-32 text-center min-h-screen flex flex-col justify-center">
+                <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-tight">
+                    Promita Ghosal
+                </h1>
+                <p class="mt-4 text-xl sm:text-2xl text-brand-blue-300 font-medium max-w-3xl mx-auto">
+                    Marketing Enthusiast | MBA'26 | Content Marketer | Market Research
+                </p>
+                <p class="mt-6 text-lg text-slate-300 max-w-2xl mx-auto">
+                    PGDM student with hands-on experience in market research, strategy, and content marketing, passionate about connecting data-driven insights with creative brand strategy.
+                </p>
+                <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="mailto:ghosal405@gmail.com" class="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3 text-lg font-semibold text-white bg-brand-blue-600 hover:bg-brand-blue-700 rounded-lg shadow-lg transition-all duration-300 transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                            <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                        </svg>
+                        Get In Touch
+                    </a>
+                    <a href="https://www.linkedin.com/in/promita-ghosal-633831214" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3 text-lg font-semibold text-white bg-brand-dark-800 hover:bg-brand-dark-950 rounded-lg shadow-lg transition-all duration-300 transform hover:scale-105 border border-brand-dark-800 hover:border-brand-blue-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.784-1.75-1.75s.784-1.75 1.75-1.75 1.75.784 1.75 1.75-.783 1.75-1.75 1.75zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                        </svg>
+                        View LinkedIn
+                    </a>
+                </div>
+            </section>
+
+            <!-- About Me Section -->
+            <section id="about" class="py-16 sm:py-20 scroll-mt-20">
+                <div class="text-center">
+                    <h2 class="text-base font-semibold text-brand-blue-400 uppercase tracking-wider">About Me</h2>
+                    <p class="mt-2 text-3xl sm:text-4xl font-extrabold text-white">A passionate marketer driven by data.</p>
+                </div>
+                <!-- Added .glass-card class -->
+                <div class="mt-12 glass-card rounded-xl shadow-2xl p-8 sm:p-12 max-w-4xl mx-auto">
+                    <p class="text-lg sm:text-xl text-slate-300 leading-relaxed space-y-6">
+                        <span>
+                            I am a PGDM student in Marketing with hands-on experience in marketing research and strategy. My internship experiences at Tata Steel and ATIRA (Ahmedabad Textile Industry's Research Association) have equipped me with practical skills in market analysis, consumer insights, and competitive benchmarking.
+                        </span>
+                        <span class="block">
+                            Passionate about the intersection of data-driven insights and creative strategy, I enjoy exploring how brands connect with audiences and how research can shape impactful business decisions.
+                        </span>
+                        <span class="block">
+                            With a strong foundation in marketing research, brand strategy, and consumer behavior, I am looking forward to opportunities in brand management, market research, and digital marketing, where I can apply my learning and grow as a marketing professional.
+                        </span>
+                    </p>
+                </div>
+            </section>
+
+            <!-- Skills Section -->
+            <section id="skills" class="py-16 sm:py-20 scroll-mt-20">
+                <div class="text-center">
+                    <h2 class="text-base font-semibold text-brand-blue-400 uppercase tracking-wider">Core Competencies</h2>
+                    <p class="mt-2 text-3xl sm:text-4xl font-extrabold text-white">My Professional Toolkit</p>
+                </div>
+                <div class="mt-12 max-w-4xl mx-auto">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <!-- Added .glass-card class -->
+                        <div class="glass-card rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-bold text-white mb-4">Top Skills</h3>
+                            <div class="flex flex-wrap gap-3">
+                                <span class="px-4 py-2 bg-brand-blue-900/80 text-brand-blue-200 rounded-full font-medium">SEMrush</span>
+                                <span class="px-4 py-2 bg-brand-blue-900/80 text-brand-blue-200 rounded-full font-medium">Ahrefs</span>
+                                <span class="px-4 py-2 bg-brand-blue-900/80 text-brand-blue-200 rounded-full font-medium">Google Analytics</span>
+                            </div>
+                        </div>
+                        <!-- Added .glass-card class -->
+                        <div class="glass-card rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-bold text-white mb-4">Languages</h3>
+                            <div class="flex flex-wrap gap-3">
+                                <span class="px-4 py-2 bg-slate-700/80 text-slate-200 rounded-full font-medium">Bengali (Native)</span>
+                                <span class="px-4 py-2 bg-slate-700/80 text-slate-200 rounded-full font-medium">English (Professional)</span>
+                                <span class="px-4 py-2 bg-slate-700/80 text-slate-200 rounded-full font-medium">Hindi (Working)</span>
+                            </div>
+                        </div>
+                        <!-- Added .glass-card class -->
+                        <div class="glass-card rounded-xl shadow-lg p-6">
+                            <h3 class="text-xl font-bold text-white mb-4">Also Skilled In</h3>
+                            <div class="flex flex-wrap gap-3">
+                                <span class="px-4 py-2 bg-slate-700/80 text-slate-200 rounded-full font-medium">MS Office</span>
+                                <span class="px-4 py-2 bg-slate-700/80 text-slate-200 rounded-full font-medium">Content Strategy</span>
+                                <span class="px-4 py-2 bg-slate-700/80 text-slate-200 rounded-full font-medium">SEO</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Experience Section -->
+            <section id="experience" class="py-16 sm:py-20 scroll-mt-20">
+                <div class="text-center">
+                    <h2 class="text-base font-semibold text-brand-blue-400 uppercase tracking-wider">Career Journey</h2>
+                    <p class="mt-2 text-3xl sm:text-4xl font-extrabold text-white">Professional Experience</p>
+                </div>
+                <div class="mt-12 max-w-4xl mx-auto space-y-10">
+                    
+                    <!-- Added .glass-card class -->
+                    <article class="glass-card rounded-xl shadow-2xl overflow-hidden transition-all duration-300 hover:shadow-brand-blue-900/50 hover:shadow-xl">
+                        <div class="p-6 sm:p-8">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-2">
+                                <h3 class="text-2xl font-bold text-white">Founder's Office- Content Marketer</h3>
+                                <span class="text-brand-blue-300 font-medium mt-1 sm:mt-0">Aug 2025 - Present</span>
+                            </div>
+                            <p class="text-lg font-semibold text-slate-300">Finocontrol® - Bhubaneswar, Odisha, India</p>
+                            <ul class="mt-4 list-disc list-outside ml-5 space-y-2 text-slate-300">
+                                <li>Reviewing past LinkedIn posts and giving them a fresh, engaging content.</li>
+                                <li>Crafting impactful outreach emails to connect with our clients.</li>
+                                <li>Designing carousel content for Linkedin that turns heads.</li>
+                                <li>Creating vibrant Instagram content to amplify our brand.</li>
+                                <li>Collaborating closely with the Founder on proposal content.</li>
+                                <li>Coordinating with influencers for strategic campaigns and posting.</li>
+                            </ul>
+                        </div>
+                    </article>
+
+                    <!-- Added .glass-card class -->
+                    <article class="glass-card rounded-xl shadow-2xl overflow-hidden transition-all duration-300 hover:shadow-brand-blue-900/50 hover:shadow-xl">
+                        <div class="p-6 sm:p-8">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-2">
+                                <h3 class="text-2xl font-bold text-white">Market Research Intern</h3>
+                                <span class="text-brand-blue-300 font-medium mt-1 sm:mt-0">Apr 2025 - Jul 2025</span>
+                            </div>
+                            <p class="text-lg font-semibold text-slate-300">Ahmedabad Textile Industry's Research Association (ATIRA)</p>
+                            <ul class="mt-4 list-disc list-outside ml-5 space-y-2 text-slate-300">
+                                <li>Conducted comprehensive market research on Nanospun and Hydrogel-based wound dressings and tissue engineering patches.</li>
+                                <li>Performed secondary research to analyze product viability and market trends in India and globally.</li>
+                                <li>Collaborated with cross-functional teams to enhance product understanding and market positioning.</li>
+                            </ul>
+                        </div>
+                    </article>
+
+                    <!-- ... Other experience cards ... -->
+                    <article class="glass-card rounded-xl shadow-2xl overflow-hidden transition-all duration-300 hover:shadow-brand-blue-900/50 hover:shadow-xl">
+                        <div class="p-6 sm:p-8">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-2">
+                                <h3 class="text-2xl font-bold text-white">SEO CONTENT WRITER</h3>
+                                <span class="text-brand-blue-300 font-medium mt-1 sm:mt-0">Apr 2025 - Jul 2025</span>
+                            </div>
+                            <p class="text-lg font-semibold text-slate-300">Superkreatives - Ontario, Canada</p>
+                            <ul class="mt-4 list-disc list-outside ml-5 space-y-2 text-slate-300">
+                                <li>Research and write high-quality blog posts, website content, landing pages, and product descriptions.</li>
+                                <li>Use SEO best practices to improve search rankings and organic performance.</li>
+                                <li>Conduct in-depth keyword research using tools like Ahrefs, SEMrush, and Google Keyword Planner.</li>
+                            </ul>
+                        </div>
+                    </article>
+
+                    <article class="glass-card rounded-xl shadow-2xl overflow-hidden transition-all duration-300 hover:shadow-brand-blue-900/50 hover:shadow-xl">
+                        <div class="p-6 sm:p-8">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-2">
+                                <h3 class="text-2xl font-bold text-white">Freelance Writer</h3>
+                                <span class="text-brand-blue-300 font-medium mt-1 sm:mt-0">Nov 2022 - Jun 2025</span>
+                            </div>
+                            <p class="text-lg font-semibold text-slate-300">Content-Whale - Mumbai, Maharashtra, India</p>
+                        </div>
+                    </article>
+
+                    <article class="glass-card rounded-xl shadow-2xl overflow-hidden transition-all duration-300 hover:shadow-brand-blue-900/50 hover:shadow-xl">
+                        <div class="p-6 sm:p-8">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-2">
+                                <h3 class="text-2xl font-bold text-white">FINANCE CONTENT WRITER INTERN</h3>
+                                <span class="text-brand-blue-300 font-medium mt-1 sm:mt-0">Feb 2025 - Apr 2025</span>
+                            </div>
+                            <p class="text-lg font-semibold text-slate-300">Trade Brains</p>
+                            <ul class="mt-4 list-disc list-outside ml-5 space-y-2 text-slate-300">
+                                <li>Researched and authored engaging content on diverse financial topics such as personal finance, investing, and fintech trends.</li>
+                                <li>Simplified complex financial concepts into accessible language for a broad audience.</li>
+                            </ul>
+                        </div>
+                    </article>
+                    
+                    <article class="glass-card rounded-xl shadow-2xl overflow-hidden transition-all duration-300 hover:shadow-brand-blue-900/50 hover:shadow-xl">
+                        <div class="p-6 sm:p-8">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-2">
+                                <h3 class="text-2xl font-bold text-white">Marketing Intern</h3>
+                                <span class="text-brand-blue-300 font-medium mt-1 sm:mt-0">Jan 2025 - Feb 2025</span>
+                            </div>
+                            <p class="text-lg font-semibold text-slate-300">Tata Steel - Kolkata, West Bengal, India</p>
+                            <ul class="mt-4 list-disc list-outside ml-5 space-y-2 text-slate-300">
+                                <li>Marketing Analysis of Opaque FRP Roofing Sheets zone wise all India.</li>
+                                <li>Contacting different manufacturers, dealers and suppliers to collect data.</li>
+                                <li>Secondary research analysis to understand the market size.</li>
+                                <li>Visited market to understand customer demand.</li>
+                            </ul>
+                        </div>
+                    </article>
+
+                </div>
+            </section>
+
+            <!-- Education & Certifications Section -->
+            <section id="education" class="py-16 sm:py-20 scroll-mt-20">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
+                    <!-- Education -->
+                    <div>
+                        <div class="text-center lg:text-left mb-10">
+                            <h2 class="text-base font-semibold text-brand-blue-400 uppercase tracking-wider">Education</h2>
+                            <p class="mt-2 text-3xl sm:text-4xl font-extrabold text-white">Academic Background</p>
+                        </div>
+                        <div class="space-y-8">
+                            <div class="glass-card rounded-xl shadow-lg p-6">
+                                <h3 class="text-xl font-bold text-white">Master of Business Administration - MBA, Marketing</h3>
+                                <p class="text-brand-blue-300 font-semibold text-lg mt-1">Calcutta Business School</p>
+                                <p class="text-slate-400 text-sm mt-1">April 2024 - June 2026</p>
+                            </div>
+                            <div class="glass-card rounded-xl shadow-lg p-6">
+                                <h3 class="text-xl font-bold text-white">Bachelor of Commerce - BCom, Accounting and Finance</h3>
+                                <p class="text-brand-blue-300 font-semibold text-lg mt-1">Goenka College of Commerce & Business Administration</p>
+                                <p class="text-slate-400 text-sm mt-1">September 2020 - July 2023</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Certifications -->
+                    <div>
+                        <div class="text-center lg:text-left mb-10">
+                            <h2 class="text-base font-semibold text-brand-blue-400 uppercase tracking-wider">Certifications</h2>
+                            <p class="mt-2 text-3xl sm:text-4xl font-extrabold text-white">My Credentials</p>
+                        </div>
+                        <div class="glass-card rounded-xl shadow-lg p-6 sm:p-8">
+                            <ul class="list-disc list-outside ml-5 space-y-3 text-slate-300 text-lg">
+                                <li>Excel Dashboard for Beginners</li>
+                                <li>Basics of Sales Order Management in Supply Chain Management</li>
+                                <li>TCS ION Career Edge - Young Professional</li>
+                                <li>Understanding mutual funds and role of a transfer agency</li>
+                                <li>Marketing Analytics Mastery: From Strategy to Application</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- Contact Section -->
+            <section id="contact" class="py-16 sm:py-20 text-center scroll-mt-20">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Let's Connect</h2>
+                <p class="mt-4 text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto">
+                    I'm currently seeking new opportunities and am open to discussing roles in brand management, market research, or digital marketing.
+                </p>
+                <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="mailto:ghosal405@gmail.com" class="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3 text-lg font-semibold text-white bg-brand-blue-600 hover:bg-brand-blue-700 rounded-lg shadow-lg transition-all duration-300 transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                            <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                        </svg>
+                        Email Me
+                    </a>
+                    <a href="https://www.linkedin.com/in/promita-ghosal-633831214" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3 text-lg font-semibold text-white bg-brand-dark-800 hover:bg-brand-dark-950 rounded-lg shadow-lg transition-all duration-300 transform hover:scale-105 border border-brand-dark-800 hover:border-brand-blue-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.784-1.75-1.75s.784-1.75 1.75-1.75 1.75.784 1.75 1.75-.783 1.75-1.75 1.75zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                        </svg>
+                        Find me on LinkedIn
+                    </a>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <!-- This footer will have a transparent background to blend with the 3D scene -->
+            <footer class="border-t border-brand-dark-800 mt-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center">
+                    <p class="text-slate-400">
+                        &copy; <span id="current-year"></span> Promita Ghosal. All rights reserved.
+                    </p>
+                    <p class="text-slate-500 text-sm mt-2">
+                        Built with ❤️, Tailwind CSS, and Three.js
+                    </p>
+                </div>
+            </footer>
+
+        </div> <!-- End of #content-wrapper -->
+
+    <script>
+        // --- Standard Menu JavaScript ---
+        const menuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const menuIconOpen = document.getElementById('menu-icon-open');
+        const menuIconClose = document.getElementById('menu-icon-close');
+        const contentWrapper = document.getElementById('content-wrapper');
+
+        menuButton.addEventListener('click', () => {
+            const isExpanded = menuButton.getAttribute('aria-expanded') === 'true';
+            menuButton.setAttribute('aria-expanded', !isExpanded);
+            mobileMenu.classList.toggle('hidden');
+            menuIconOpen.classList.toggle('hidden');
+            menuIconClose.classList.toggle('hidden');
+        });
+
+        // Close mobile menu when a link is clicked
+        const mobileLinks = mobileMenu.querySelectorAll('a');
+        mobileLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                menuButton.setAttribute('aria-expanded', 'false');
+                mobileMenu.classList.add('hidden');
+                menuIconOpen.classList.remove('hidden');
+                menuIconClose.classList.add('hidden');
+            });
+        });
+
+        // Set current year in footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // --- Three.js Background JavaScript ---
+        let scene, camera, renderer, particlesMesh;
+        let mouseX = 0;
+        let mouseY = 0;
+        const canvas = document.getElementById('bg-canvas');
+
+        function initThreeJS() {
+            // Scene
+            scene = new THREE.Scene();
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                alpha: true // Make canvas transparent
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // For performance on high-res screens
+
+            // Particles
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCnt = 8000;
+            const posArray = new Float32Array(particlesCnt * 3);
+
+            for (let i = 0; i < particlesCnt * 3; i++) {
+                // Spread particles in a large box
+                posArray[i] = (Math.random() - 0.5) * 10;
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: 0.008,
+                color: 0x38B6F8, // Use brand blue color
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particlesMesh);
+
+            // Event Listeners
+            window.addEventListener('resize', onWindowResize);
+            // Use the scrolling container for mousemove to avoid issues
+            contentWrapper.addEventListener('mousemove', onMouseMove);
+            // Also listen to the content wrapper's scroll
+            contentWrapper.addEventListener('scroll', onScroll);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        }
+
+        function onMouseMove(event) {
+            // Normalize mouse position (-0.5 to 0.5)
+            mouseX = (event.clientX / window.innerWidth) - 0.5;
+            mouseY = (event.clientY / window.innerHeight) - 0.5;
+        }
+
+        function onScroll() {
+            // Move particles up/down based on scroll
+            // `scrollTop` is the pixels scrolled, `scrollHeight` is total scrollable height
+            // `clientHeight` is the visible height
+            const scrollPercent = contentWrapper.scrollTop / (contentWrapper.scrollHeight - contentWrapper.clientHeight);
+            // Move particles from z=5 to z=-2 as we scroll
+            particlesMesh.position.z = 5 - scrollPercent * 7;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Subtle rotation animation
+            particlesMesh.rotation.y += 0.0001;
+            particlesMesh.rotation.x += 0.0001;
+
+            // Parallax effect based on mouse
+            // Use LERP (linear interpolation) for smooth camera movement
+            camera.position.x += (mouseX * 0.1 - camera.position.x) * 0.02;
+            camera.position.y += (-mouseY * 0.1 - camera.position.y) * 0.02;
+            camera.lookAt(scene.position);
+
+            renderer.render(scene, camera);
+        }
+
+        // Wait for the window to load to ensure everything is ready
+        window.onload = function() {
+            try {
+                initThreeJS();
+                animate();
+            } catch (error) {
+                console.error("Could not initialize 3D background:", error);
+                // Hide the canvas if it fails
+                canvas.style.display = 'none';
+            }
+        };
+        
+    </script>
+</body>
+</html>
